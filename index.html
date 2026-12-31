@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自用优质音乐推广媒介库</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <style>
+    :root {
+      --background: #f8fafc;
+      --content: #ffffff;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #334155;
+      --accent: #e0f2fe;
+      --link: #2563eb;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #0f172a;
+        --card: #111827;
+        --card-border: #1f2937;
+        --border: #1f2937;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --secondary-foreground: #cbd5e1;
+        --accent: #1e3a5f;
+        --link: #60a5fa;
+        --success: #34d399;
+        --warning: #fbbf24;
+        --error: #f87171;
+      }
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; }
+  </style>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight">音乐推广媒介库</h1>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">免部署 · 本地持久化</span>
+          <span class="text-xs text-[var(--muted-foreground)]">数据来源：自用优质媒介库.xlsx（已剔除文压图与泛娱乐段子）</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">支持赛道筛选、报价/抖加行内编辑与单千赞成本实时重算、勾选生成投放单并导出 CSV / JSON；所有改动自动保存在当前浏览器。</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnAdd" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">+ 新增达人</button>
+        <button id="btnExportCsv" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">导出选号单 CSV</button>
+        <button id="btnExportAll" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">导出全库 JSON</button>
+        <button id="btnReset" class="px-2.5 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--error)] transition cursor-pointer" title="恢复为初始 Excel 数据">重置</button>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section id="kpiRow" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5"></section>
+
+    <!-- Primary View Switcher -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[var(--border)] pb-2">
+      <button data-view="table" class="view-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer">媒介总表</button>
+      <button data-view="insights" class="view-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer">近2周爆款规律（轻DJ）</button>
+      <button data-view="cart" class="view-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer">已选投放单 <span id="cartBadge" class="ml-1 tabular-nums">0</span></button>
+    </nav>
+
+    <!-- VIEW 1: Main Table -->
+    <main id="viewTable" class="space-y-3">
+      <!-- Track Tabs -->
+      <div id="trackTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Filter & Sort Bar -->
+      <div class="flex flex-wrap items-center gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+        <input id="searchInput" type="text" placeholder="搜索昵称 / 抖音号 / 备注 / 同号主..." class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+        <select id="tierFilter" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+          <option value="all">全部层级</option>
+          <option value="S">S 级（核心推荐）</option>
+          <option value="A">A 级（稳健主力）</option>
+          <option value="B">B 级（铺量腰部）</option>
+          <option value="C">C 级（慎投/淘汰）</option>
+          <option value="profiled">仅看已体检</option>
+          <option value="unprofiled">待体检</option>
+        </select>
+        <select id="statusFilter" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+          <option value="all">全部档期</option>
+          <option value="待排期">待排期</option>
+          <option value="可约">可约</option>
+          <option value="已定档">已定档</option>
+          <option value="慎投">慎投</option>
+          <option value="淘汰">淘汰</option>
+        </select>
+        <select id="sortSelect" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+          <option value="score_desc">排序：综合推荐分 ↓</option>
+          <option value="median_desc">排序：中位赞 ↓</option>
+          <option value="cpm_asc">排序：单千赞成本 ↑（最优）</option>
+          <option value="rate10k_desc">排序：万赞率 ↓</option>
+          <option value="song_desc">排序：歌评度 ↓</option>
+          <option value="share_desc">排序：均转率 ↓</option>
+          <option value="price_asc">排序：报价 ↑</option>
+          <option value="total_asc">排序：总成本 ↑</option>
+          <option value="default">排序：原表顺序</option>
+        </select>
+        <span id="resultCount" class="text-xs text-[var(--muted-foreground)] px-1 tabular-nums"></span>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                <th class="py-2.5 px-3 w-9"><input id="selectAllVisible" type="checkbox" class="accent-[var(--primary)] cursor-pointer" title="全选当前筛选结果" /></th>
+                <th class="py-2.5 px-2 whitespace-nowrap">层级</th>
+                <th class="py-2.5 px-2 whitespace-nowrap min-w-[210px]">账号名称（抖音号）</th>
+                <th class="py-2.5 px-2 whitespace-nowrap">赛道</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">报价(¥)</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">抖加(¥)</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">总成本</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">中位赞</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">万赞率</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">均转率</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">歌评度</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">千赞成本</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">综合分</th>
+                <th class="py-2.5 px-2 whitespace-nowrap">档期</th>
+                <th class="py-2.5 px-2 whitespace-nowrap">备注 / 操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+        <div id="emptyState" class="hidden py-10 text-center text-xs text-[var(--muted-foreground)]">当前筛选条件下没有匹配达人</div>
+      </div>
+    </main>
+
+    <!-- VIEW 2: Recent Hits Insights -->
+    <section id="viewInsights" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="text-sm font-semibold">高爆率歌曲类型（轻DJ矩阵）</div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 leading-relaxed">
+            <li>• <span class="text-[var(--foreground)] font-medium">情绪流行 / 老歌轻DJ混音（主力盘）</span>：忘不掉的你(53.4w)、山楂树之恋(39.4w / 19.0w)、body 混音(29.4w)、颜如玉混音(28.2w)、有缘无份(21.8w)、天份(20.6w)、演员(20.2w)、模特(19.3w)。</li>
+            <li>• <span class="text-[var(--foreground)] font-medium">国风 / 硬核燃曲旋律</span>：国士无双(44.8w)，适合副歌鼓点重、有情绪爆发的歌。</li>
+            <li>• <span class="text-[var(--foreground)] font-medium">小众氛围纯音乐</span>：鸟群散场了(19.7w)，切入点“最佳赏味期”。</li>
+          </ul>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="text-sm font-semibold">最容易爆的 4 类 POV 模板</div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 leading-relaxed">
+            <li>1. <span class="text-[var(--foreground)] font-medium">克制心寒 / 和解独白（转发王）</span>：“我以后话少一点 不会什么都说了”（57.6w / 转率 13.6%）。</li>
+            <li>2. <span class="text-[var(--foreground)] font-medium">17 / 18 岁青春走廊回忆体</span>：“17岁那年靠在走廊栏杆上吹风…”（39.4w &amp; 19.0w 两号连爆）。</li>
+            <li>3. <span class="text-[var(--foreground)] font-medium">冬日 / 跨年节点情绪体</span>：“你留下了比雪更冷的东西”(29.4w)、“落单的恋人最害怕圣诞节/跨年夜”(28.2w)。</li>
+            <li>4. <span class="text-[var(--foreground)] font-medium">影视名场面卡点</span>：迷人的危险 + 托比马奎尔 / 复仇者联盟(19.6w &amp; 14.0w)。</li>
+          </ul>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="text-sm font-semibold">性价比投放结论（基于报价+抖加）</div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 leading-relaxed">
+            <li>• <span class="text-[var(--success)] font-medium">全场性价比王</span>：天冷冷（TLL.SR），总成本 ¥1400，中位 14.8w，<strong>千赞仅 ¥9.4</strong>。</li>
+            <li>• <span class="text-[var(--success)] font-medium">打包压价位</span>：天冷冷（66586907889）与 TLL.SR 为<strong>同一个人</strong>，总成本 ¥900，中位 2.5w、歌评度 14.4%，建议打包谈。</li>
+            <li>• <span class="text-[var(--warning)] font-medium">高波动博爆款</span>：天冷冷（1.Top_1）日常中位仅 3,854，但 12-23 出了一条 57.6w 爆款；预算紧优先 TLL.SR / 66586907889 / 25039299924。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+          <h2 class="text-sm font-semibold">近 2 周（12-10 ~ 12-24）矩阵爆款 Top 清单</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">按点赞倒序 · 点击直达原视频</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)]">
+                <th class="py-2.5 px-3 whitespace-nowrap">日期</th>
+                <th class="py-2.5 px-2 whitespace-nowrap">账号（抖音号）</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">点赞</th>
+                <th class="py-2.5 px-2 whitespace-nowrap text-right">转发率</th>
+                <th class="py-2.5 px-2 min-w-[260px]">标题 / POV</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">原帖</th>
+              </tr>
+            </thead>
+            <tbody id="recentHitsBody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Selected Campaign Cart -->
+    <section id="viewCart" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="text-sm font-semibold">已选投放选号单</div>
+          <div id="cartSummary" class="text-xs text-[var(--muted-foreground)] tabular-nums">尚未勾选任何达人</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnClearCart" class="px-3 py-1.5 rounded-lg text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">清空已选</button>
+          <button id="btnExportCartCsv" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">导出投放单 CSV</button>
+        </div>
+      </div>
+      <div id="cartList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+
+  </div>
+
+  <!-- Detail Drawer Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3" style="background: rgba(0,0,0,0.45);">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div id="detailHeader" class="space-y-1 min-w-0"></div>
+        <button id="btnCloseDetail" class="px-2 py-1 rounded-lg text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">关闭</button>
+      </div>
+      <div id="detailBody" class="space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Add Creator Modal -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3" style="background: rgba(0,0,0,0.45);">
+    <form id="addForm" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+        <h3 class="text-sm font-semibold">新增达人</h3>
+        <button type="button" id="btnCloseAdd" class="px-2 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">取消</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">赛道 *</span>
+          <input id="newTrack" required placeholder="例如：轻dj / 冰岛" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">抖音号</span>
+          <input id="newDouyinId" placeholder="例如：TLL.SR" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+        </label>
+      </div>
+      <label class="block space-y-1">
+        <span class="text-[var(--muted-foreground)]">账号昵称 *</span>
+        <input id="newNick" required placeholder="例如：天冷冷" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+      </label>
+      <label class="block space-y-1">
+        <span class="text-[var(--muted-foreground)]">主页链接</span>
+        <input id="newLink" placeholder="https://v.douyin.com/..." class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+      </label>
+      <div class="grid grid-cols-2 gap-2.5">
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">报价（元）</span>
+          <input id="newPrice" type="number" step="0.1" placeholder="800" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">抖加（元）</span>
+          <input id="newDoujia" type="number" step="0.1" placeholder="100" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+        </label>
+      </div>
+      <label class="block space-y-1">
+        <span class="text-[var(--muted-foreground)]">备注 / 对接人 / 同号主</span>
+        <input id="newNote" placeholder="备注信息" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+      </label>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="submit" class="px-4 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">保存入库</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'music_promo_media_hub_v1';
+    const SEED_DATA = [{"id":"c_001","row":2,"track":"冰岛","nick":"𝑹𝒆𝒃𝒊𝒓𝒕𝒉","douyin_id":"","display_name":"𝑹𝒆𝒃𝒊𝒓𝒕𝒉","link":"https://www.douyin.com/user/MS4wLjABAAAAVjnDV-DGoS2Bi_n-Io6WpjAWDW9Mabjj7BtYiZ0PLEH2WQoDqpeTEmDZH3dkrIZj","sec_uid":"","price":200.0,"doujia":100.0,"total_cost":300.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_002","row":3,"track":"冰岛","nick":"𝑿𝑻𝑵𝑮","douyin_id":"","display_name":"𝑿𝑻𝑵𝑮","link":"https://v.douyin.com/XZWQB6PmARI/","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_003","row":4,"track":"冰岛","nick":"𝑬𝒄𝒉𝒐","douyin_id":"","display_name":"𝑬𝒄𝒉𝒐","link":"https://v.douyin.com/KRRzFSV4-No/","sec_uid":"","price":250.0,"doujia":200.0,"total_cost":450.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_004","row":5,"track":"冰岛","nick":"aura","douyin_id":"","display_name":"aura","link":"https://v.douyin.com/ks_PcLUh1nA/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_005","row":6,"track":"冰岛","nick":"𝓦𝓪𝓷𝓰&𝓛𝓲","douyin_id":"","display_name":"𝓦𝓪𝓷𝓰&𝓛𝓲","link":"https://v.douyin.com/IU656UlONtY/","sec_uid":"","price":450.0,"doujia":null,"total_cost":450.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_006","row":7,"track":"冰岛","nick":"𝔃𝓮","douyin_id":"","display_name":"𝔃𝓮","link":"https://v.douyin.com/p2CzYne-esY/","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_007","row":8,"track":"冰岛","nick":"𝑺𝑲𝒀𝑳𝑰𝑵𝑬","douyin_id":"","display_name":"𝑺𝑲𝒀𝑳𝑰𝑵𝑬","link":"https://v.douyin.com/IdjWpORWhvw/","sec_uid":"","price":400.0,"doujia":200.0,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_008","row":9,"track":"冰岛","nick":"𝑳𝒖𝒎𝒐𝒔","douyin_id":"","display_name":"𝑳𝒖𝒎𝒐𝒔","link":"https://v.douyin.com/Er13eGp_Bs0/","sec_uid":"","price":500.0,"doujia":100.0,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_009","row":10,"track":"冰岛","nick":"𝓦𝓲𝓷𝓽𝓮𝓻","douyin_id":"","display_name":"𝓦𝓲𝓷𝓽𝓮𝓻","link":"https://v.douyin.com/s4Ob346rEDo/","sec_uid":"","price":200.0,"doujia":200.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_010","row":11,"track":"冰岛","nick":"Mickey","douyin_id":"","display_name":"Mickey","link":"https://www.douyin.com/user/MS4wLjABAAAArK8HJWlmmv87enR3iWisl-4hwszECehWoHxt5KUXKggCiYCArBAk_ufGSFw3fLv1?from_tab_name=main&relation=0&vid=7635983193611714809","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_011","row":12,"track":"冰岛","nick":"𝑭𝒐𝒂𝒎","douyin_id":"","display_name":"𝑭𝒐𝒂𝒎","link":"https://www.douyin.com/user/MS4wLjABAAAASzlJhQ-IthqIjL-BgcplU0jXH0UycSsN8m-MBCoRv3LllUMCuor6diubk7Fl8ZWL","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_012","row":13,"track":"冰岛","nick":"𝐊𝐞𝐧𝐲","douyin_id":"","display_name":"𝐊𝐞𝐧𝐲","link":"https://www.douyin.com/user/MS4wLjABAAAAZKiDXLQAxT-gNyxfn5YXP95EdWlI1qk6yA2xnyA5VrA","sec_uid":"","price":200.0,"doujia":100.0,"total_cost":300.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_013","row":14,"track":"冰岛","nick":"Melodia","douyin_id":"","display_name":"Melodia","link":"https://www.douyin.com/user/MS4wLjABAAAAQmHrTXy83XUQEY63boFR-z4rIE-L3f7yLjueuAZ7a3hX0maxU4qDJhvQXREdSpi7","sec_uid":"","price":200.0,"doujia":100.0,"total_cost":300.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_014","row":15,"track":"冰岛","nick":"𝑺𝒆𝒓𝒂𝒑𝒉𝒊𝒏𝒂","douyin_id":"","display_name":"𝑺𝒆𝒓𝒂𝒑𝒉𝒊𝒏𝒂","link":"https://www.douyin.com/user/MS4wLjABAAAA9gp12AAA0-sMou6OLWwoQ3o4avEtYXekIByWb4C1VsVC1xFsmdxNh5IEiO3PKGwF?from_tab_name=main","sec_uid":"","price":350.0,"doujia":100.0,"total_cost":450.0,"note":"同一个人","owner_group":"冰岛同号主(Seraphina/Ignite)","status":"待排期","metrics":null},{"id":"c_015","row":16,"track":"冰岛","nick":"𝐼𝑔𝑛𝑖𝑡𝑒","douyin_id":"","display_name":"𝐼𝑔𝑛𝑖𝑡𝑒","link":"https://www.douyin.com/user/MS4wLjABAAAAqTbVAwQKFqhIQ9JmNOlE2jN3jm2nl73cth079q5H3WrszFmPPUKNbpluBwuaruGI?from_tab_name=main","sec_uid":"","price":200.0,"doujia":100.0,"total_cost":300.0,"note":"同一个人","owner_group":"冰岛同号主(Seraphina/Ignite)","status":"待排期","metrics":null},{"id":"c_016","row":17,"track":"冰岛","nick":"𝓍𝒾𝓍𝒾","douyin_id":"","display_name":"𝓍𝒾𝓍𝒾","link":"https://www.douyin.com/user/MS4wLjABAAAADySuE69xIFQ-mOeykg1sVkQL5zYPDmwsz2o2vf8AYgyFzNZAO4BDqoXhFUvhjCLK","sec_uid":"","price":200.0,"doujia":100.0,"total_cost":300.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_017","row":18,"track":"冰岛","nick":"L̲æ̲n̲d̲s̲k̲e̲ɪ̲p̲","douyin_id":"","display_name":"L̲æ̲n̲d̲s̲k̲e̲ɪ̲p̲","link":"https://www.douyin.com/user/MS4wLjABAAAAa4nCzaEhgGx9_tuiVuuGDQ_EN91PRZeV2L6T0hqn56tfidk2NcH28zy368lDREhP?from_tab_name=main","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_018","row":19,"track":"冰岛","nick":"𝒔𝒕𝒂𝒓𝒔𝒉𝒊𝒏𝒆","douyin_id":"","display_name":"𝒔𝒕𝒂𝒓𝒔𝒉𝒊𝒏𝒆","link":"https://www.douyin.com/user/MS4wLjABAAAAXa05HZBtXH7XLPO7k_Hwj25RzuVbmDZGjYoWs85_aWaZNysmxWqpfiiNcvU3mUvI?from_tab_name=main","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_019","row":20,"track":"城市随拍","nick":"anne","douyin_id":"","display_name":"anne","link":"https://v.douyin.com/Q8I7oZuJk1U/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_020","row":21,"track":"城市随拍","nick":"luk","douyin_id":"","display_name":"luk","link":"https://v.douyin.com/dogxYDnUC78/","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_021","row":22,"track":"城市随拍","nick":"Hana.","douyin_id":"","display_name":"Hana.","link":"https://v.douyin.com/fOq7gsVc8L4/","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_022","row":23,"track":"城市随拍","nick":"期待爱","douyin_id":"","display_name":"期待爱","link":"https://v.douyin.com/MbMR61J0UhE/","sec_uid":"","price":450.0,"doujia":null,"total_cost":450.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_023","row":24,"track":"城市随拍","nick":"rainrainrainy","douyin_id":"","display_name":"rainrainrainy","link":"https://v.douyin.com/CVRU3InjBY8/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_024","row":25,"track":"城市随拍","nick":"7na.","douyin_id":"","display_name":"7na.","link":"https://v.douyin.com/jn5wdQL18A0/","sec_uid":"","price":300.0,"doujia":200.0,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_025","row":26,"track":"城市随拍","nick":"韬","douyin_id":"","display_name":"韬","link":"https://v.douyin.com/iyiG6xrB-9Q/","sec_uid":"","price":300.0,"doujia":null,"total_cost":300.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_026","row":27,"track":"雪景随拍","nick":"白川井","douyin_id":"","display_name":"白川井","link":"https://v.douyin.com/WxmzIvKcokw/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_027","row":28,"track":"雪景随拍","nick":"_青","douyin_id":"","display_name":"_青","link":"https://v.douyin.com/EpKqIJvr-eE/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_028","row":29,"track":"雪景随拍","nick":"夕颜","douyin_id":"","display_name":"夕颜","link":"https://v.douyin.com/6eS1QnK0Qf0/","sec_uid":"","price":900.0,"doujia":null,"total_cost":900.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_029","row":30,"track":"雪景随拍","nick":"柚柚1.12","douyin_id":"","display_name":"柚柚1.12","link":"https://v.douyin.com/8WO2ckqF3go/","sec_uid":"","price":500.0,"doujia":300.0,"total_cost":800.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_030","row":31,"track":"雪景随拍","nick":"mousen","douyin_id":"","display_name":"mousen","link":"https://www.douyin.com/user/MS4wLjABAAAARiHEHxOEPk7YuHzzlxIq113tU9E40gqv3mx0E3a3GQxNnrPY9BxUwoFButx1lgju","sec_uid":"","price":100.0,"doujia":100.0,"total_cost":200.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_031","row":32,"track":"古风随拍","nick":"丁壹.","douyin_id":"","display_name":"丁壹.","link":"https://v.douyin.com/6V2SHdv/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_032","row":33,"track":"古风随拍","nick":"予欢","douyin_id":"","display_name":"予欢","link":"https://www.douyin.com/user/MS4wLjABAAAA560tE4Vg8FcgReCezPdv1O3IbwhG14Pa-3RyxZd_TQU?from_tab_name=main&relation=0&vid=7624178160464418792","sec_uid":"","price":600.0,"doujia":200.0,"total_cost":800.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_033","row":34,"track":"古风随拍","nick":"長 生","douyin_id":"","display_name":"長 生","link":"https://v.douyin.com/9KxolEeStdA/","sec_uid":"","price":700.0,"doujia":null,"total_cost":700.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_034","row":35,"track":"古风随拍","nick":"橙煦","douyin_id":"","display_name":"橙煦","link":"https://v.douyin.com/Tk0Y0GvhxXk/","sec_uid":"","price":null,"doujia":null,"total_cost":null,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_035","row":36,"track":"古风随拍","nick":"许文川","douyin_id":"","display_name":"许文川","link":"https://v.douyin.com/RWcsP7kaQis/","sec_uid":"","price":null,"doujia":null,"total_cost":null,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_036","row":37,"track":"单图","nick":"西决","douyin_id":"","display_name":"西决","link":"https://v.douyin.com/gJQW9vOCk0s/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_037","row":38,"track":"单图","nick":"杨先笙","douyin_id":"","display_name":"杨先笙","link":"https://v.douyin.com/WdxGs2RaxtA/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_038","row":39,"track":"单图","nick":"7an.","douyin_id":"","display_name":"7an.","link":"https://v.douyin.com/5D_qjtJ5NAw/","sec_uid":"","price":null,"doujia":null,"total_cost":null,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_039","row":40,"track":"单图","nick":"顾","douyin_id":"","display_name":"顾","link":"https://v.douyin.com/bgetj52Q3Q4/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_040","row":41,"track":"单图","nick":"_7","douyin_id":"","display_name":"_7","link":"https://v.douyin.com/xudpMKFnwUQ/","sec_uid":"","price":null,"doujia":null,"total_cost":null,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_041","row":42,"track":"单图","nick":"你的垚垚","douyin_id":"","display_name":"你的垚垚","link":"https://v.douyin.com/hHpWDcrZCno/","sec_uid":"","price":700.0,"doujia":200.0,"total_cost":900.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_042","row":43,"track":"单图","nick":"JIII","douyin_id":"","display_name":"JIII","link":"https://v.douyin.com/SqgeOl8yn6w/","sec_uid":"","price":400.0,"doujia":100.0,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_043","row":44,"track":"单图","nick":"沈楠","douyin_id":"","display_name":"沈楠","link":"https://www.douyin.com/user/MS4wLjABAAAAxH2ZJDiUF0CrX8LD_p7DJ4ddKF5lgGnXkVAERvdIroc5FlqfiaHL9vQhSpeBISH6","sec_uid":"","price":1100.0,"doujia":100.0,"total_cost":1200.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_044","row":45,"track":"单图","nick":"故里","douyin_id":"","display_name":"故里","link":"https://v.douyin.com/0C6Dwx-OWHc/","sec_uid":"","price":1200.0,"doujia":null,"total_cost":1200.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_045","row":46,"track":"图集","nick":"内水里","douyin_id":"","display_name":"内水里","link":"https://v.douyin.com/T1GnGhvGcjA/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_046","row":47,"track":"图集","nick":"lightingrain","douyin_id":"","display_name":"lightingrain","link":"https://www.douyin.com/user/MS4wLjABAAAAtNalmGM8iyziPrsXaI8z6ztyScNEow70RXVrNokUjDI?from_tab_name=main","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_047","row":48,"track":"图集","nick":"三治秋生","douyin_id":"","display_name":"三治秋生","link":"https://v.douyin.com/iYbKVRs9/","sec_uid":"","price":450.0,"doujia":100.0,"total_cost":550.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_048","row":49,"track":"漫剪","nick":"进击的千花","douyin_id":"","display_name":"进击的千花","link":"https://v.douyin.com/7DeOMNNH7Ak/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_049","row":50,"track":"漫剪","nick":"塔野ing","douyin_id":"","display_name":"塔野ing","link":"https://v.douyin.com/0K_slADhEes/","sec_uid":"","price":600.0,"doujia":null,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_050","row":51,"track":"校园造谣","nick":"七七i.","douyin_id":"","display_name":"七七i.","link":"https://v.douyin.com/jS5x7wz5ZOc/","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_051","row":52,"track":"校园造谣","nick":"小北","douyin_id":"","display_name":"小北","link":"https://v.douyin.com/BT7CbUgt0h4/","sec_uid":"","price":600.0,"doujia":null,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_052","row":53,"track":"校园造谣","nick":"韩昊森","douyin_id":"","display_name":"韩昊森","link":"https://v.douyin.com/7mn-WLLiSbg/","sec_uid":"","price":550.0,"doujia":null,"total_cost":550.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_053","row":54,"track":"校园造谣","nick":"守护天使敏","douyin_id":"","display_name":"守护天使敏","link":"https://v.douyin.com/wDV8b7opQ6g/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_054","row":55,"track":"校园造谣","nick":"韩昊山","douyin_id":"","display_name":"韩昊山","link":"https://v.douyin.com/RgPUjweLPKc/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_055","row":56,"track":"校园造谣","nick":"你的涛涛","douyin_id":"","display_name":"你的涛涛","link":"https://www.douyin.com/user/MS4wLjABAAAA3kGokVPvM98agbjjBvZeSCxnwsF2r3OUfRsBmQn1oV4?from_tab_name=main","sec_uid":"","price":600.0,"doujia":100.0,"total_cost":700.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_056","row":57,"track":"校园造谣","nick":"记住小唐","douyin_id":"","display_name":"记住小唐","link":"https://www.douyin.com/user/MS4wLjABAAAAow6AibM993wYKt7uwUDhtzcET_8R8aQeHW8jr3aJ8x4?from_tab_name=main","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_057","row":58,"track":"校园造谣","nick":"小芸.","douyin_id":"","display_name":"小芸.","link":"https://www.douyin.com/user/MS4wLjABAAAAOQXBK6uz3PD4wssL9QdgjfEvK7cUwXEzvu7BgyZh5yXSHFq7sM3K4Q-y_2IhH8w2","sec_uid":"","price":200.0,"doujia":100.0,"total_cost":300.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_058","row":59,"track":"轻dj","nick":"天冷冷 ‍","douyin_id":"76251529089","display_name":"天冷冷 ‍（76251529089）","link":"https://v.douyin.com/D_Hqs4pOIm8/","sec_uid":"MS4wLjABAAAAyUNAeb8AeYMtDIzKYnif9hSc9jufjznM1l1PPpCOhtw4qTUgQDcB22ZuF1ynuwep","price":2500.0,"doujia":500.0,"total_cost":3000.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":1629191,"posts_n":20,"latest_date":"2026-12-24","median_digg":94950,"avg_digg":286306,"max_digg":2153145,"rate_10k":100.0,"avg_share_rate":4.7,"song_discuss_rate":10.0,"sample_song_cmt":"求眼熟冷冷[白眼]","score":65.6,"tier":"S","cost_per_1k_likes":31.6,"top_recent":[{"nick":"天冷冷 ‍","douyin_id":"76251529089","date":"2026-12-20","digg":447725,"sr":5.4,"desc":"回复 @文王的评论 天下英雄如过江之鲫 我也定会跻身其中. #国士无双 #硬曲 #旋律 #kuniowarriors #文王","music":"@天冷冷 ‍创作的原声","url":"https://www.douyin.com/video/7721394285187525034"},{"nick":"天冷冷 ‍","douyin_id":"76251529089","date":"2026-12-24","digg":364351,"sr":6.1,"desc":"我会一直等待我十八岁生日那天配上这首歌. #misterk #birthday #情绪 （fm：@Che>ᴗn. ）","music":"@天冷冷 ‍创作的原声","url":"https://www.douyin.com/video/7722713505929605353"},{"nick":"天冷冷 ‍","douyin_id":"76251529089","date":"2026-12-23","digg":217764,"sr":5.0,"desc":"有缘无份这结局我认 不就是错的时间和对的人.#有缘无份 #情绪 #音乐制作","music":"@天冷冷 ‍创作的原声","url":"https://www.douyin.com/video/7722475336709059428"}]}},{"id":"c_059","row":60,"track":"轻dj","nick":"天冷冷  ‍","douyin_id":"TLL.SR","display_name":"天冷冷  ‍（TLL.SR）","link":"https://v.douyin.com/KOJYo9RkC1A/","sec_uid":"MS4wLjABAAAADRGFUba6cIGRv0E8XqnPJgqL7RNC88fI7QunNm9jIi6y2k3k_l3IeS5Ts8XOyr4Y","price":1300.0,"doujia":100.0,"total_cost":1400.0,"note":"同一个人","owner_group":"轻DJ同号主(TLL.SR/66586907889)","status":"待排期","metrics":{"fans":610396,"posts_n":20,"latest_date":"2026-12-24","median_digg":148311,"avg_digg":362081,"max_digg":2803113,"rate_10k":95.0,"avg_share_rate":6.2,"song_discuss_rate":9.6,"sample_song_cmt":"原歌是什么","score":67.2,"tier":"S","cost_per_1k_likes":9.4,"top_recent":[{"nick":"天冷冷  ‍","douyin_id":"TLL.SR","date":"2026-12-21","digg":294446,"sr":5.1,"desc":"你留下了比雪更冷的东西#body #混音","music":"@天冷冷  ‍创作的原声","url":"https://www.douyin.com/video/7721645282824201081"},{"nick":"天冷冷  ‍","douyin_id":"TLL.SR","date":"2026-12-19","digg":282207,"sr":7.8,"desc":"落单的恋人最害怕圣诞节#颜如玉 #混音 #落单恋人 （yc@𝐅𝐥𝐨𝐰︎ ）","music":"@天冷冷  ‍创作的原声","url":"https://www.douyin.com/video/7720995239984999419"},{"nick":"天冷冷  ‍","douyin_id":"TLL.SR","date":"2026-12-24","digg":196731,"sr":4.9,"desc":"这首小众纯音乐迎来了它的最佳赏味期#歌曲鸟群散场了 #纯音乐 #旋律 #情绪","music":"@Nothing创作的原声","url":"https://www.douyin.com/video/7722797935662501754"}]}},{"id":"c_060","row":61,"track":"轻dj","nick":"天冷冷","douyin_id":"66586907889","display_name":"天冷冷（66586907889）","link":"https://v.douyin.com/eJ37ZaY3KEI/","sec_uid":"MS4wLjABAAAAwQ7LeYRoLqvgvJy2TGiV5LVYY05YPy2Qe1dS01ZymA8","price":800.0,"doujia":100.0,"total_cost":900.0,"note":"同一个人","owner_group":"轻DJ同号主(TLL.SR/66586907889)","status":"待排期","metrics":{"fans":308005,"posts_n":20,"latest_date":"2026-12-24","median_digg":24579,"avg_digg":69942,"max_digg":749525,"rate_10k":60.0,"avg_share_rate":6.7,"song_discuss_rate":14.4,"sample_song_cmt":"os：希望我长大后这首歌还能火","score":69.0,"tier":"S","cost_per_1k_likes":36.6,"top_recent":[{"nick":"天冷冷","douyin_id":"66586907889","date":"2026-12-16","digg":131815,"sr":5.3,"desc":"不管是晴天雨天白天 都想你在我身边#歌曲幻恋 #极品贵女彐 #家产","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7719831253357106533"},{"nick":"天冷冷","douyin_id":"66586907889","date":"2026-12-20","digg":100858,"sr":6.8,"desc":"想走还是想留#加木 #angelababy #歌曲两难 （fm@偷吃颖一口 ）","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7721341453498770341"},{"nick":"天冷冷","douyin_id":"66586907889","date":"2026-12-21","digg":73434,"sr":7.6,"desc":"落单的恋人最害怕圣诞节#颜如玉 #混音 #落单恋人（yc@𝐅𝐥𝐨𝐰︎ ）","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7721606626210452218"}]}},{"id":"c_061","row":62,"track":"轻dj","nick":"天冷冷","douyin_id":"92747848128","display_name":"天冷冷（92747848128）","link":"https://v.douyin.com/H6ubTXGXONk/","sec_uid":"MS4wLjABAAAA-5jx2UJS-v2ktEi6oOmaeTyn6uIdmJ989hyEtxuxa_DmaCA2mvIrKPL-esh_FLKO","price":800.0,"doujia":200.0,"total_cost":1000.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":322677,"posts_n":20,"latest_date":"2026-12-24","median_digg":11492,"avg_digg":39999,"max_digg":394423,"rate_10k":50.0,"avg_share_rate":5.2,"song_discuss_rate":0,"sample_song_cmt":"","score":48.6,"tier":"A","cost_per_1k_likes":87.0,"top_recent":[{"nick":"天冷冷","douyin_id":"92747848128","date":"2026-12-18","digg":394452,"sr":10.2,"desc":"17岁那年 靠在走廊的栏杆上吹风和朋友聊天聊地 以为就是一辈子（fm:@QQ大王666 ）#山楂树之恋","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7720495601990056393"},{"nick":"天冷冷","douyin_id":"92747848128","date":"2026-12-22","digg":89094,"sr":4.8,"desc":"你的过去我必须知道 没有我参与的你必须忘掉 跟别人的好的记忆你必须厌恶#body","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7721988903473153702"},{"nick":"天冷冷","douyin_id":"92747848128","date":"2026-12-24","digg":66382,"sr":6.6,"desc":"离开他就不能再爱他吗#卡黄#家产#歌曲鸟群散场了 #音乐分享","music":"@极品猪灵根创作的原声","url":"https://www.douyin.com/video/7722734664029004723"}]}},{"id":"c_062","row":63,"track":"轻dj","nick":"天冷冷 ‍  ‍","douyin_id":"26478666652","display_name":"天冷冷 ‍  ‍（26478666652）","link":"https://v.douyin.com/UgJyjpYC0i0/","sec_uid":"MS4wLjABAAAAfVlcF-7cB7ILsDpNkp6rigvo8brJLTZ9_R3ZbyAZUj50XL_jTtZN6FTNgddTApvh","price":1000.0,"doujia":null,"total_cost":1000.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":331328,"posts_n":20,"latest_date":"2026-12-24","median_digg":8504,"avg_digg":147913,"max_digg":1412970,"rate_10k":45.0,"avg_share_rate":4.4,"song_discuss_rate":14.7,"sample_song_cmt":"这首歌最火的时候我很幸福@田栩宁 @我是梓渝","score":44.9,"tier":"B","cost_per_1k_likes":117.6,"top_recent":[{"nick":"天冷冷 ‍  ‍","douyin_id":"26478666652","date":"2026-12-17","digg":138140,"sr":8.4,"desc":"就算是天定的良缘也会有辛苦#金玉良缘 #李琦 #官宣 #情绪音乐玩法新风向","music":"@天冷冷 ‍  ‍创作的原声","url":"https://www.douyin.com/video/7720213264144303770"},{"nick":"天冷冷 ‍  ‍","douyin_id":"26478666652","date":"2026-12-17","digg":62162,"sr":4.8,"desc":"时间在消逝 我们的故事开始#关键词 #翻唱 #情绪 #情绪音乐玩法新风向 （fm:@桃子苏打 ）","music":"@天冷冷 ‍  ‍创作的原声","url":"https://www.douyin.com/video/7720103503712689083"},{"nick":"天冷冷 ‍  ‍","douyin_id":"26478666652","date":"2026-12-23","digg":31087,"sr":3.5,"desc":"想要满屏的“我不要成为别人我要做我自己”#misterk #birthday #我不要成为别人我要做我自己 （fm：@U 代 ）","music":"@天冷冷 ‍  ‍创作的原声","url":"https://www.douyin.com/video/7722425476669809529"}]}},{"id":"c_063","row":64,"track":"轻dj","nick":"双鱼座","douyin_id":"syzyyds666","display_name":"双鱼座（syzyyds666）","link":"https://v.douyin.com/kcGnP91u8Zw/","sec_uid":"MS4wLjABAAAA9xbd3PB7jouehKO8MA1h3wjoTN6E0Lcr8ypAJaU3pBgatL4r2HnmCbDQRe85Y2Dq","price":1000.0,"doujia":null,"total_cost":1000.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":186378,"posts_n":20,"latest_date":"2026-12-24","median_digg":5749,"avg_digg":101532,"max_digg":1647290,"rate_10k":25.0,"avg_share_rate":1.8,"song_discuss_rate":0,"sample_song_cmt":"","score":22.9,"tier":"C","cost_per_1k_likes":173.9,"top_recent":[{"nick":"双鱼座","douyin_id":"syzyyds666","date":"2026-12-19","digg":196489,"sr":5.2,"desc":"你在我眼中真的很特别#迷人的危险 #托比马奎尔 #复仇者联盟5","music":"@双鱼座创作的原声","url":"https://www.douyin.com/video/7720835379439924657"},{"nick":"双鱼座","douyin_id":"syzyyds666","date":"2026-12-18","digg":59904,"sr":3.9,"desc":"你说爱人先爱己 但如果是你 那我先爱你","music":"@双鱼座创作的原声","url":"https://www.douyin.com/video/7720484497473662841"},{"nick":"双鱼座","douyin_id":"syzyyds666","date":"2026-12-19","digg":42064,"sr":2.7,"desc":"只要你对我说 快到我身边来#MEJALO #FuerzaRegida#GrupoFrontera","music":"@双鱼座创作的原声","url":"https://www.douyin.com/video/7720976730941190555"}]}},{"id":"c_064","row":65,"track":"轻dj","nick":"天冷冷","douyin_id":"1.Top_1","display_name":"天冷冷（1.Top_1）","link":"https://v.douyin.com/nJ49NT77h-I/","sec_uid":"MS4wLjABAAAA4KOBdrIYg8s41F4VzK2_9GWBJt3VymNyJyr6plCyFraqD9efnz9kCcJaaf-bBcAj","price":800.0,"doujia":null,"total_cost":800.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":224934,"posts_n":20,"latest_date":"2026-12-24","median_digg":3854,"avg_digg":57032,"max_digg":575854,"rate_10k":15.0,"avg_share_rate":2.3,"song_discuss_rate":0,"sample_song_cmt":"","score":15.5,"tier":"C","cost_per_1k_likes":207.6,"top_recent":[{"nick":"天冷冷","douyin_id":"1.Top_1","date":"2026-12-23","digg":575907,"sr":13.6,"desc":"我以后话少一点 不会什么都说了.#情绪 #情感 #听歌 #音乐","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7722427785209318671"},{"nick":"天冷冷","douyin_id":"1.Top_1","date":"2026-12-23","digg":56746,"sr":5.2,"desc":"我的心在你走后忽然间失踪 麻木到不觉痛只觉得很空#混音 #情绪#张真源","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7722429438943710506"},{"nick":"天冷冷","douyin_id":"1.Top_1","date":"2026-12-22","digg":6554,"sr":3.0,"desc":"我的爱也曾经深深温暖你的心里#别怕我伤心 #翻唱 #情绪 #混音","music":"@天冷冷创作的原声","url":"https://www.douyin.com/video/7722066928122121491"}]}},{"id":"c_065","row":66,"track":"轻dj","nick":"灰蒙蒙","douyin_id":"huimengmeng828","display_name":"灰蒙蒙（huimengmeng828）","link":"https://v.douyin.com/rUfSX_YT0SE/","sec_uid":"MS4wLjABAAAA8Wf5OtUbkRbMeY0yW5Trdbb470WsenkSZHNGgHzvvS4GvHJ5uT1GhbSilTpADhU3","price":1000.0,"doujia":null,"total_cost":1000.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":211471,"posts_n":20,"latest_date":"2026-12-24","median_digg":10999,"avg_digg":148221,"max_digg":2132937,"rate_10k":60.0,"avg_share_rate":3.8,"song_discuss_rate":5.3,"sample_song_cmt":"求眼熟呀蒙蒙我叫雨雨","score":47.0,"tier":"A","cost_per_1k_likes":90.9,"top_recent":[{"nick":"灰蒙蒙","douyin_id":"huimengmeng828","date":"2026-12-11","digg":83271,"sr":4.1,"desc":"你向我告白吧 不管是洋葱圈 易拉罐拉环 塑料玩具 一切圆的东西 包括你的眼睛 我都会说我愿意#梦女 #想把我唱给你听 #告白 #情绪音乐玩法","music":"@灰蒙蒙创作的原声","url":"https://www.douyin.com/video/7717968672904459130"},{"nick":"灰蒙蒙","douyin_id":"huimengmeng828","date":"2026-12-12","digg":66056,"sr":11.6,"desc":"“想你只想见你我的babe，遇见让我感谢这座city” #inmyfeeling #官宣 #情绪 #九分之三 #好歌分享官","music":"@灰蒙蒙创作的原声","url":"https://www.douyin.com/video/7718262964708835658"},{"nick":"灰蒙蒙","douyin_id":"huimengmeng828","date":"2026-12-11","digg":17809,"sr":4.2,"desc":"快把这首歌分享给你那个一直在减肥的朋友 #歌曲不算胖 #好歌分享官","music":"@海别HAIBIE创作的原声","url":"https://www.douyin.com/video/7717894283764549274"}]}},{"id":"c_066","row":67,"track":"轻dj","nick":"天冷冷 ￴ ￴￴ ￴￴￴ ︎","douyin_id":"51879796571","display_name":"天冷冷 ￴ ￴￴ ￴￴￴ ︎（51879796571）","link":"https://v.douyin.com/oFQFQYYA6hE/","sec_uid":"MS4wLjABAAAAxSqLwxtVNLXgKbWZGZ1Y9K0yOf2-rCtsWxnQdA_7yJUIQTu-OZMZ-5IgMcJqxRp9","price":700.0,"doujia":null,"total_cost":700.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":138531,"posts_n":20,"latest_date":"2026-12-24","median_digg":7944,"avg_digg":55563,"max_digg":255022,"rate_10k":45.0,"avg_share_rate":6.0,"song_discuss_rate":15.0,"sample_song_cmt":"感觉他的歌都很好听","score":46.1,"tier":"B","cost_per_1k_likes":88.1,"top_recent":[{"nick":"天冷冷 ￴ ￴￴ ￴￴￴ ︎","douyin_id":"51879796571","date":"2026-12-18","digg":229660,"sr":8.0,"desc":"我要和你赏最美的风景#和你#翻唱#情绪#Angelababy","music":"@天冷冷 ￴ ￴￴ ￴￴￴ ︎创作的原声","url":"https://www.douyin.com/video/7720482568202596537"},{"nick":"天冷冷 ￴ ￴￴ ￴￴￴ ︎","douyin_id":"51879796571","date":"2026-12-22","digg":170264,"sr":5.5,"desc":"现在你再也不用为我难过#给奶奶的信#翻唱 （fc@李敏儿呀 ）","music":"@天冷冷 ￴ ￴￴ ￴￴￴ ︎创作的原声","url":"https://www.douyin.com/video/7722081618920649713"},{"nick":"天冷冷 ￴ ￴￴ ￴￴￴ ︎","douyin_id":"51879796571","date":"2026-12-19","digg":89063,"sr":4.3,"desc":"这些年我一错再错 珍视了欺骗我的人 抛弃了真心待我的人#选择失忆#翻唱（fc@于佰万. ）","music":"@天冷冷 ￴ ￴￴ ￴￴￴ ︎创作的原声","url":"https://www.douyin.com/video/7720855391396474545"}]}},{"id":"c_067","row":68,"track":"轻dj","nick":"蓝冰","douyin_id":"icevl.1","display_name":"蓝冰（icevl.1）","link":"https://v.douyin.com/-uVm2CHeSBo/","sec_uid":"MS4wLjABAAAAWWGmT12MjCoP1axa1mE_BYAXIpF8PE0qkxFztjCaU1w","price":1200.0,"doujia":null,"total_cost":1200.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":356038,"posts_n":20,"latest_date":"2026-12-24","median_digg":8496,"avg_digg":244168,"max_digg":1943085,"rate_10k":45.0,"avg_share_rate":3.5,"song_discuss_rate":10.0,"sample_song_cmt":"王俊凯也不知道哪一首歌会火，所以都唱了","score":42.1,"tier":"B","cost_per_1k_likes":141.2,"top_recent":[{"nick":"蓝冰","douyin_id":"icevl.1","date":"2026-12-19","digg":139516,"sr":4.6,"desc":"为什么最迷人的最危险#迷人的危险 #复仇者联盟 #托比马奎尔","music":"@蓝冰创作的原声","url":"https://www.douyin.com/video/7720940851380384424"},{"nick":"蓝冰","douyin_id":"icevl.1","date":"2026-12-24","digg":21885,"sr":8.1,"desc":"别人提钱回家 我提前回家#游京","music":"@蓝冰创作的原声","url":"https://www.douyin.com/video/7722782358507962240"},{"nick":"蓝冰","douyin_id":"icevl.1","date":"2026-12-20","digg":21236,"sr":3.4,"desc":"该用户是我的宇宙#多幸运 #张元英","music":"@蓝冰创作的原声","url":"https://www.douyin.com/video/7721248148098967650"}]}},{"id":"c_068","row":69,"track":"轻dj","nick":"天泠泠","douyin_id":"95215489852","display_name":"天泠泠（95215489852）","link":"https://v.douyin.com/w739MU9IYYg/","sec_uid":"MS4wLjABAAAA0wz3XXjq3etzQesh5nXkiKaNRVacESuLxEVh7gqlT8g","price":600.0,"doujia":null,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":215551,"posts_n":20,"latest_date":"2026-12-24","median_digg":9109,"avg_digg":99461,"max_digg":638136,"rate_10k":40.0,"avg_share_rate":4.5,"song_discuss_rate":0,"sample_song_cmt":"","score":37.6,"tier":"B","cost_per_1k_likes":65.9,"top_recent":[{"nick":"天泠泠","douyin_id":"95215489852","date":"2026-12-20","digg":84721,"sr":32.9,"desc":"谢谢…… #精神状态belike #返校 #七天（YP：大豆iuuu）","music":"@天泠泠创作的原声","url":"https://www.douyin.com/video/7721201454430460261"},{"nick":"天泠泠","douyin_id":"95215489852","date":"2026-12-24","digg":43116,"sr":6.6,"desc":"神来了也要听到那一句 #我怎么这么好看 #虞书欣","music":"@天泠泠创作的原声","url":"https://www.douyin.com/video/7722704609924781541"},{"nick":"天泠泠","douyin_id":"95215489852","date":"2026-12-22","digg":29312,"sr":2.8,"desc":"虞书欣翻唱了隐形的翅膀！ #虞书欣 #虞书欣上海演唱会 #隐形的翅膀 #情绪 #混音","music":"@天泠泠创作的原声","url":"https://www.douyin.com/video/7721958198009638833"}]}},{"id":"c_069","row":70,"track":"轻dj","nick":"天冷冷  ‍","douyin_id":"38395223644","display_name":"天冷冷  ‍（38395223644）","link":"https://v.douyin.com/N6Hs2JPQsoE/","sec_uid":"MS4wLjABAAAAIBaSuuzP4PupDOKn4Sg21fruWjo1QonNxYEefmAiAps6r24DNapskJnyvffJ1X5U","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":154637,"posts_n":20,"latest_date":"2026-12-24","median_digg":8057,"avg_digg":58742,"max_digg":307371,"rate_10k":45.0,"avg_share_rate":4.3,"song_discuss_rate":6.3,"sample_song_cmt":"你做的歌我特喜欢","score":41.5,"tier":"B","cost_per_1k_likes":49.6,"top_recent":[{"nick":"天冷冷  ‍","douyin_id":"38395223644","date":"2026-12-24","digg":193119,"sr":8.2,"desc":"在百年以后 想回忆的是什么.#音乐分享#混音#模特#李荣浩#情绪音乐玩法新风向@DOU+上热门","music":"@天冷冷  ‍创作的原声","url":"https://www.douyin.com/video/7722764290981110336"},{"nick":"天冷冷  ‍","douyin_id":"38395223644","date":"2026-12-20","digg":75422,"sr":5.2,"desc":"那些忽而现 又有时隐而不见的飞.#音乐分享#混音#我爱你#王菲#情绪音乐玩法新风向@DOU+上热门","music":"@天冷冷  ‍创作的原声","url":"https://www.douyin.com/video/7721370227913416098"},{"nick":"天冷冷  ‍","douyin_id":"38395223644","date":"2026-12-19","digg":32633,"sr":4.5,"desc":"谢谢一辈子 谢谢这辈子有你.#音乐分享#混音#谢谢一辈子#情绪音乐玩法新风向#成龙@DOU+上热门","music":"@天冷冷  ‍创作的原声","url":"https://www.douyin.com/video/7720975079110600896"}]}},{"id":"c_070","row":71,"track":"轻dj","nick":"天冷冷 ‍ ‍ ‍","douyin_id":"25039299924","display_name":"天冷冷 ‍ ‍ ‍（25039299924）","link":"https://v.douyin.com/vJagljYhFwQ/","sec_uid":"MS4wLjABAAAACFAQOOuRfwSbZCPd9C0IhYdVmQ_3kgy6yHeaXGOYHKIod5wmI3dq5WsOM_QrpOCr","price":700.0,"doujia":null,"total_cost":700.0,"note":"","owner_group":"","status":"待排期","metrics":{"fans":283029,"posts_n":20,"latest_date":"2026-12-24","median_digg":11619,"avg_digg":119248,"max_digg":721666,"rate_10k":55.0,"avg_share_rate":5.8,"song_discuss_rate":15.0,"sample_song_cmt":"点歌⬇️","score":53.6,"tier":"A","cost_per_1k_likes":60.2,"top_recent":[{"nick":"天冷冷 ‍ ‍ ‍","douyin_id":"25039299924","date":"2026-12-10","digg":533514,"sr":7.4,"desc":"我没有不甘心 只是这个结果 配不上我当时明知不可为而为之的心#忘不掉的你 #h3r3 #音乐分享 #情绪","music":"@天冷冷 ‍ ‍ ‍创作的原声","url":"https://www.douyin.com/video/7717599852938692843"},{"nick":"天冷冷 ‍ ‍ ‍","douyin_id":"25039299924","date":"2026-12-24","digg":202059,"sr":8.3,"desc":"从回忆里获取幸福 又何尝不算幸福#演员 #薛之谦 #情绪 #音乐分享","music":"@天冷冷 ‍ ‍ ‍创作的原声","url":"https://www.douyin.com/video/7722695094239347625"},{"nick":"天冷冷 ‍ ‍ ‍","douyin_id":"25039299924","date":"2026-12-21","digg":104974,"sr":8.2,"desc":"你在哪我的心就在哪#稳稳的幸福 #音乐分享 #你在哪爱就在哪 #混音","music":"@天冷冷 ‍ ‍ ‍创作的原声","url":"https://www.douyin.com/video/7721677802474953066"}]}},{"id":"c_071","row":72,"track":"轻dj","nick":"心冷冷","douyin_id":"90717569821","display_name":"心冷冷（90717569821）","link":"https://www.douyin.com/user/MS4wLjABAAAACoqZEveUdn49ZN2nxM0weaBRQO4irXxv3kOJ5Ovgw0Fm20T5mv-4q-6KlmOAlPiH","sec_uid":"","price":150.0,"doujia":100.0,"total_cost":250.0,"note":"故事引子","owner_group":"","status":"待排期","metrics":null},{"id":"c_072","row":73,"track":"remix","nick":"你的湘伦","douyin_id":"","display_name":"你的湘伦","link":"https://www.douyin.com/user/MS4wLjABAAAAPVq8mwR0cJXW7KrT9qgB_oklolv3I2-vFveymKRCG1k","sec_uid":"","price":1200.0,"doujia":200.0,"total_cost":1400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_073","row":74,"track":"remix","nick":"flow","douyin_id":"","display_name":"flow","link":"https://v.douyin.com/0NdVElJbbhA/","sec_uid":"","price":900.0,"doujia":200.0,"total_cost":1100.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_074","row":75,"track":"remix","nick":"7u7","douyin_id":"","display_name":"7u7","link":"https://www.douyin.com/user/MS4wLjABAAAAZhfnpZCKf41iBVDSzWXa2V3xgCyYebOEDEeqMjyDlks","sec_uid":"","price":500.0,"doujia":100.0,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_075","row":76,"track":"remix","nick":"鐘董","douyin_id":"","display_name":"鐘董","link":"https://www.douyin.com/user/MS4wLjABAAAA7407kAv2NOrUVl2RAdWyCROGhMij9FcySox6fHyXLsk?from_tab_name=main","sec_uid":"","price":1000.0,"doujia":300.0,"total_cost":1300.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_076","row":77,"track":"说唱翻唱","nick":"6sp","douyin_id":"","display_name":"6sp","link":"https://v.douyin.com/hp5I7uYphuI/","sec_uid":"","price":4500.0,"doujia":null,"total_cost":4500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_077","row":78,"track":"说唱翻唱","nick":"赵嘻嘻","douyin_id":"","display_name":"赵嘻嘻","link":"https://v.douyin.com/CsMagOlHNYY/","sec_uid":"","price":2500.0,"doujia":null,"total_cost":2500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_078","row":79,"track":"说唱翻唱","nick":"侯歌","douyin_id":"","display_name":"侯歌","link":"https://v.douyin.com/7KzuqYoXh5M/","sec_uid":"","price":583.0,"doujia":null,"total_cost":583.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_079","row":80,"track":"说唱翻唱","nick":"雪兔生煎","douyin_id":"","display_name":"雪兔生煎","link":"https://v.douyin.com/ioXyi_4duUE/","sec_uid":"","price":4081.0,"doujia":null,"total_cost":4081.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_080","row":81,"track":"说唱翻唱","nick":"瀚文","douyin_id":"","display_name":"瀚文","link":"https://v.douyin.com/PU49YOkThFo/","sec_uid":"","price":3031.6,"doujia":null,"total_cost":3031.6,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_081","row":82,"track":"说唱翻唱","nick":"Rap淳熙","douyin_id":"","display_name":"Rap淳熙","link":"https://v.douyin.com/wYb4ZXuQ3tQ/","sec_uid":"","price":2915.0,"doujia":null,"total_cost":2915.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_082","row":83,"track":"说唱翻唱","nick":"峰言峰雨-唱经典","douyin_id":"","display_name":"峰言峰雨-唱经典","link":"https://v.douyin.com/2mLNKZx29J4/","sec_uid":"","price":583.0,"doujia":null,"total_cost":583.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_083","row":84,"track":"说唱翻唱","nick":"L13","douyin_id":"","display_name":"L13","link":"https://v.douyin.com/Q6X45fslH_U/","sec_uid":"","price":4081.0,"doujia":null,"total_cost":4081.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_084","row":85,"track":"ai音频","nick":"时寒","douyin_id":"","display_name":"时寒","link":"https://v.douyin.com/jVAd3OXhblw/","sec_uid":"","price":900.0,"doujia":null,"total_cost":900.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_085","row":86,"track":"ai音频","nick":"说唱罗伯特","douyin_id":"","display_name":"说唱罗伯特","link":"https://v.douyin.com/8Lqm6dFypwQ/","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_086","row":87,"track":"ai音频","nick":"AI RAP大本营","douyin_id":"","display_name":"AI RAP大本营","link":"","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_087","row":88,"track":"ai音频","nick":"栋aimusic","douyin_id":"","display_name":"栋aimusic","link":"","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_088","row":89,"track":"reaction","nick":"ADBABY艾德宝","douyin_id":"","display_name":"ADBABY艾德宝","link":"https://v.douyin.com/GbEMmoYoFBA/","sec_uid":"","price":7000.0,"doujia":null,"total_cost":7000.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_089","row":90,"track":"reaction","nick":"张正不信邪","douyin_id":"","display_name":"张正不信邪","link":"https://v.douyin.com/OuNzSrlV7No/","sec_uid":"","price":4664.0,"doujia":null,"total_cost":4664.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_090","row":91,"track":"reaction","nick":"张子恒","douyin_id":"","display_name":"张子恒","link":"https://v.douyin.com/FEO4AETE6-s/","sec_uid":"","price":1749.0,"doujia":null,"total_cost":1749.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_091","row":92,"track":"reaction","nick":"英国小哥","douyin_id":"","display_name":"英国小哥","link":"https://v.douyin.com/Vfb36JJKrK4/","sec_uid":"","price":4000.0,"doujia":null,"total_cost":4000.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_092","row":93,"track":"reaction","nick":"瑞克涛RicoT","douyin_id":"","display_name":"瑞克涛RicoT","link":"https://v.douyin.com/HVr0Sci9kx4/","sec_uid":"","price":3000.0,"doujia":500.0,"total_cost":3500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_093","row":94,"track":"reaction","nick":"爱说唱的迪伦","douyin_id":"","display_name":"爱说唱的迪伦","link":"https://v.douyin.com/ivfx8HetgVE/","sec_uid":"","price":2500.0,"doujia":null,"total_cost":2500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_094","row":95,"track":"说唱现场","nick":"叉k哥","douyin_id":"","display_name":"叉k哥","link":"https://v.douyin.com/k7qeppscbGI/","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_095","row":96,"track":"说唱现场","nick":"Come.Z","douyin_id":"","display_name":"Come.Z","link":"https://v.douyin.com/a7Ssr8BRje8/","sec_uid":"","price":600.0,"doujia":null,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_096","row":97,"track":"说唱现场","nick":"Type-3","douyin_id":"","display_name":"Type-3","link":"https://v.douyin.com/CclpJrKK3CI/","sec_uid":"","price":1800.0,"doujia":null,"total_cost":1800.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_097","row":98,"track":"说唱现场/MV","nick":"xxxibgdrgn🅴","douyin_id":"","display_name":"xxxibgdrgn🅴","link":"https://v.douyin.com/PgIgDDxFp-c/","sec_uid":"","price":200.0,"doujia":null,"total_cost":200.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_098","row":99,"track":"说唱现场/MV","nick":"112OneTwelve","douyin_id":"","display_name":"112OneTwelve","link":"https://v.douyin.com/JGkvfB4CNT0/","sec_uid":"","price":500.0,"doujia":null,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_099","row":100,"track":"说唱现场/MV","nick":"𝑳𝑶𝑶𝑷𝒀.𝑳🅴","douyin_id":"","display_name":"𝑳𝑶𝑶𝑷𝒀.𝑳🅴","link":"https://v.douyin.com/4_B06qhz5vw/","sec_uid":"","price":650.0,"doujia":null,"total_cost":650.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_100","row":101,"track":"酒馆","nick":"屿雾","douyin_id":"","display_name":"屿雾","link":"https://www.douyin.com/user/MS4wLjABAAAA4eitAT1dzoCg9dzAxwnGir9m6d23VApRjdOticSkzuM","sec_uid":"","price":350.0,"doujia":200.0,"total_cost":550.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_101","row":102,"track":"酒馆","nick":"沉鱼","douyin_id":"","display_name":"沉鱼","link":"https://www.douyin.com/user/MS4wLjABAAAA_S7l78X-4nwre28NQaknNMSWrUr3vq1cc5Rtrqz0yjpypewfK7_AvFYj1iRMZryY?from_tab_name=main","sec_uid":"","price":600.0,"doujia":null,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_102","row":103,"track":"酒馆","nick":"沈 辞","douyin_id":"","display_name":"沈 辞","link":"https://www.douyin.com/user/MS4wLjABAAAA2dO2xCBRuxqK1pF7T6xTRaVvhSmMxjh2JivQhRvw0ZzTS0WBW6QMdL9HJkYJ2uNo?from_tab_name=main&relation=0&vid=7677503287834653370","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_103","row":104,"track":"酒馆","nick":"轻弦","douyin_id":"","display_name":"轻弦","link":"https://www.douyin.com/user/MS4wLjABAAAATxG6xoOvQEQoOg0RlWcFJ609FjaaPdVhyM3cTpFj__M0pJ0BGJOCoVLfG4wKUich","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_104","row":105,"track":"酒馆","nick":"简薇","douyin_id":"","display_name":"简薇","link":"https://www.douyin.com/user/MS4wLjABAAAAUIkwu6nwPP8vj8S5eos50N9LcqueN3fIaREr0nKntQUoqRgR1yuvjz5Seb4-cMST","sec_uid":"","price":350.0,"doujia":100.0,"total_cost":450.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_105","row":106,"track":"酒馆","nick":"桃喜","douyin_id":"","display_name":"桃喜","link":"https://www.douyin.com/user/MS4wLjABAAAAdsn3OVZpXLxWaRNXu15OBWcGgbiNzbwXNgopdvg3m-8","sec_uid":"","price":300.0,"doujia":100.0,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_106","row":107,"track":"酒馆","nick":"星眠","douyin_id":"","display_name":"星眠","link":"https://www.douyin.com/user/MS4wLjABAAAAaZQSGa_IQ4GV7vrOLRoMCN9AXmkqGE3iQtkeptypbTw","sec_uid":"","price":300.0,"doujia":200.0,"total_cost":500.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_107","row":108,"track":"酒馆","nick":"峤南","douyin_id":"","display_name":"峤南","link":"https://www.douyin.com/user/MS4wLjABAAAAHyYuMFhs5UFfATJk5fLHjRZPjhwEVaXBe_k3_SLWzUY","sec_uid":"","price":400.0,"doujia":null,"total_cost":400.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_108","row":109,"track":"酒馆","nick":"垚垚","douyin_id":"","display_name":"垚垚","link":"https://www.douyin.com/user/MS4wLjABAAAAJd06MVzvFPC-su3_Hu_FVNchhYVmvXkHIDExQXuq2FI?from_tab_name=main&relation=0&vid=7683857073546100351","sec_uid":"","price":500.0,"doujia":100.0,"total_cost":600.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_109","row":110,"track":"车流","nick":"seven.7","douyin_id":"","display_name":"seven.7","link":"https://v.douyin.com/Y76I7fRRXWs/","sec_uid":"","price":800.0,"doujia":100.0,"total_cost":900.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_110","row":111,"track":"车流","nick":"emo男孩","douyin_id":"","display_name":"emo男孩","link":"https://www.douyin.com/user/MS4wLjABAAAAbL4YR1fBYea1v_PN4RbBdhztXaaPmaeA7iMLLNE9G2HYEpf1maqf967dh7KnTCAu?from_tab_name=main","sec_uid":"","price":600.0,"doujia":200.0,"total_cost":800.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_111","row":112,"track":"车流","nick":"李小万","douyin_id":"","display_name":"李小万","link":"https://www.douyin.com/user/MS4wLjABAAAAVyASeMfly_antQqfgGshsNb2ww4ZS-BVWLHYybflMj0","sec_uid":"","price":700.0,"doujia":200.0,"total_cost":900.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_112","row":113,"track":"车流","nick":"7iovo.","douyin_id":"","display_name":"7iovo.","link":"https://www.douyin.com/user/MS4wLjABAAAAABo0Tu5zosRRp28JnaTlhnK9Aoh9ByblMZFxvMnaZrYjv6gGIdL3u_-03aMpdfrz","sec_uid":"","price":600.0,"doujia":100.0,"total_cost":700.0,"note":"","owner_group":"","status":"待排期","metrics":null},{"id":"c_113","row":114,"track":"车流","nick":"FENG📷","douyin_id":"","display_name":"FENG📷","link":"https://www.douyin.com/user/MS4wLjABAAAAfSdqLAMaDDH9-tRm5GEDlcY2sROnUQTbE8T6nf9jQGfWkCE0fZqbMMUQ8ELV9okZ","sec_uid":"","price":500.0,"doujia":200.0,"total_cost":700.0,"note":"","owner_group":"","status":"待排期","metrics":null}];
+
+    let state = {
+      creators: [],
+      selected: [],
+      track: '全部',
+      view: 'table',
+      search: '',
+      tier: 'all',
+      status: 'all',
+      sort: 'score_desc'
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.creators) && parsed.creators.length > 0) {
+            state.creators = parsed.creators;
+            state.selected = Array.isArray(parsed.selected) ? parsed.selected : [];
+            return;
+          }
+        }
+      } catch (e) {}
+      state.creators = JSON.parse(JSON.stringify(SEED_DATA));
+      state.selected = [];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          creators: state.creators,
+          selected: state.selected
+        }));
+      } catch (e) {}
+    }
+
+    function recalc(c) {
+      const p = c.price === null || c.price === '' || isNaN(c.price) ? null : Number(c.price);
+      const d = c.doujia === null || c.doujia === '' || isNaN(c.doujia) ? null : Number(c.doujia);
+      c.price = p;
+      c.doujia = d;
+      c.total_cost = (p !== null || d !== null) ? Math.round(((p || 0) + (d || 0)) * 10) / 10 : null;
+      if (c.metrics) {
+        const med = Number(c.metrics.median_digg || 0);
+        c.metrics.cost_per_1k_likes = (c.total_cost && med > 0)
+          ? Math.round((c.total_cost / med) * 10000) / 10
+          : null;
+      }
+    }
+
+    function fmtNum(n) {
+      if (n === null || n === undefined || n === '') return '-';
+      const v = Number(n);
+      if (isNaN(v)) return '-';
+      if (v >= 10000) return (v / 10000).toFixed(1) + 'w';
+      return Math.round(v).toLocaleString('zh-CN');
+    }
+
+    function fmtMoney(n) {
+      if (n === null || n === undefined || n === '') return '-';
+      const v = Number(n);
+      if (isNaN(v)) return '-';
+      return '¥' + (Number.isInteger(v) ? v.toLocaleString('zh-CN') : v.toFixed(1));
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function tierBadge(metrics) {
+      if (!metrics) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)]">待测</span>`;
+      }
+      const map = {
+        S: 'background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, transparent);',
+        A: 'background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, transparent);',
+        B: 'background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); border-color: color-mix(in srgb, var(--warning) 35%, transparent);',
+        C: 'background: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error); border-color: color-mix(in srgb, var(--error) 35%, transparent);',
+      };
+      return `<span class="inline-flex items-center justify-center w-6 h-5 rounded font-semibold text-xs border" style="${map[metrics.tier] || ''}">${metrics.tier}</span>`;
+    }
+
+    function getFiltered() {
+      const q = state.search.trim().toLowerCase();
+      let list = state.creators.filter(c => {
+        if (state.track !== '全部' && c.track !== state.track) return false;
+        if (state.tier === 'profiled' && !c.metrics) return false;
+        if (state.tier === 'unprofiled' && c.metrics) return false;
+        if (['S','A','B','C'].includes(state.tier) && (!c.metrics || c.metrics.tier !== state.tier)) return false;
+        if (state.status !== 'all' && c.status !== state.status) return false;
+        if (q) {
+          const hay = `${c.display_name} ${c.nick} ${c.douyin_id} ${c.note} ${c.owner_group} ${c.track}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const sorters = {
+        score_desc: (a, b) => (b.metrics?.score ?? -1) - (a.metrics?.score ?? -1),
+        median_desc: (a, b) => (b.metrics?.median_digg ?? -1) - (a.metrics?.median_digg ?? -1),
+        cpm_asc: (a, b) => (a.metrics?.cost_per_1k_likes ?? 1e12) - (b.metrics?.cost_per_1k_likes ?? 1e12),
+        rate10k_desc: (a, b) => (b.metrics?.rate_10k ?? -1) - (a.metrics?.rate_10k ?? -1),
+        song_desc: (a, b) => (b.metrics?.song_discuss_rate ?? -1) - (a.metrics?.song_discuss_rate ?? -1),
+        share_desc: (a, b) => (b.metrics?.avg_share_rate ?? -1) - (a.metrics?.avg_share_rate ?? -1),
+        price_asc: (a, b) => (a.price ?? 1e12) - (b.price ?? 1e12),
+        total_asc: (a, b) => (a.total_cost ?? 1e12) - (b.total_cost ?? 1e12),
+        default: (a, b) => (a.row ?? 9999) - (b.row ?? 9999),
+      };
+      list.sort(sorters[state.sort] || sorters.default);
+      return list;
+    }
+
+    function renderKPIs() {
+      const total = state.creators.length;
+      const tracks = new Set(state.creators.map(c => c.track)).size;
+      const profiled = state.creators.filter(c => c.metrics).length;
+      const sCount = state.creators.filter(c => c.metrics?.tier === 'S').length;
+      const selItems = state.creators.filter(c => state.selected.includes(c.id));
+      const selBudget = selItems.reduce((acc, c) => acc + (c.total_cost || 0), 0);
+      const bestCpm = state.creators
+        .filter(c => c.metrics?.cost_per_1k_likes != null)
+        .sort((a, b) => a.metrics.cost_per_1k_likes - b.metrics.cost_per_1k_likes)[0];
+
+      const cards = [
+        { label: '在库达人', val: total, sub: `${tracks} 个投放赛道` },
+        { label: '已完成体检', val: profiled, sub: `S 级核心 ${sCount} 位` },
+        { label: '最佳千赞成本', val: bestCpm ? `¥${bestCpm.metrics.cost_per_1k_likes}` : '-', sub: bestCpm ? esc(bestCpm.douyin_id || bestCpm.nick) : '-' },
+        { label: '已选投放单', val: `${selItems.length} 位`, sub: `预估预算 ${fmtMoney(selBudget)}` },
+        { label: '缺失报价', val: state.creators.filter(c => c.price == null).length, sub: '待补录报价' },
+        { label: '同号主关联', val: `${state.creators.filter(c => c.owner_group).length} 位`, sub: '可打包谈价' },
+      ];
+      document.getElementById('kpiRow').innerHTML = cards.map(k => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 min-w-0">
+          <div class="text-xs text-[var(--muted-foreground)] truncate">${k.label}</div>
+          <div class="text-lg font-semibold tabular-nums mt-0.5 truncate">${k.val}</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">${k.sub}</div>
+        </div>
+      `).join('');
+      document.getElementById('cartBadge').textContent = selItems.length;
+    }
+
+    function renderTrackTabs() {
+      const counts = {};
+      state.creators.forEach(c => { counts[c.track] = (counts[c.track] || 0) + 1; });
+      const ordered = ['全部', '轻dj', '冰岛', ...Object.keys(counts).filter(t => t !== '轻dj' && t !== '冰岛').sort((a, b) => counts[b] - counts[a])];
+      document.getElementById('trackTabs').innerHTML = ordered.map(t => {
+        const active = state.track === t;
+        const cnt = t === '全部' ? state.creators.length : (counts[t] || 0);
+        return `<button data-track="${esc(t)}" class="track-btn px-2.5 py-1 rounded-full text-xs whitespace-nowrap border transition cursor-pointer ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium'
+            : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]'
+        }">${esc(t)} <span class="opacity-75 tabular-nums">${cnt}</span></button>`;
+      }).join('');
+      document.querySelectorAll('.track-btn').forEach(btn => {
+        btn.onclick = () => { state.track = btn.dataset.track; render(); };
+      });
+    }
+
+    function renderTable() {
+      const rows = getFiltered();
+      document.getElementById('resultCount').textContent = `显示 ${rows.length} 条`;
+      const tbody = document.getElementById('tableBody');
+      const empty = document.getElementById('emptyState');
+      if (!rows.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      tbody.innerHTML = rows.map(c => {
+        const m = c.metrics;
+        const checked = state.selected.includes(c.id) ? 'checked' : '';
+        const linkHtml = c.link
+          ? `<a href="${esc(c.link)}" target="_blank" rel="noopener" class="text-[var(--link)] hover:underline">${esc(c.display_name)}</a>`
+          : `<span>${esc(c.display_name)}</span><span class="ml-1 text-[var(--error)]">缺链</span>`;
+        const ownerTag = c.owner_group
+          ? `<span class="inline-block ml-1 px-1.5 py-0 rounded text-xs bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)]" title="${esc(c.owner_group)}">同号主</span>`
+          : '';
+        const statuses = ['待排期', '可约', '已定档', '慎投', '淘汰'];
+        const cpmStyle = m?.cost_per_1k_likes != null
+          ? (m.cost_per_1k_likes <= 40 ? 'color: var(--success); font-weight: 600;' : m.cost_per_1k_likes >= 120 ? 'color: var(--error);' : '')
+          : '';
+        return `
+          <tr class="hover:bg-[var(--secondary)] transition">
+            <td class="py-2 px-3"><input type="checkbox" data-sel="${c.id}" ${checked} class="row-sel accent-[var(--primary)] cursor-pointer" /></td>
+            <td class="py-2 px-2">${tierBadge(m)}</td>
+            <td class="py-2 px-2 font-medium">${linkHtml}${ownerTag}</td>
+            <td class="py-2 px-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]">${esc(c.track)}</span></td>
+            <td class="py-2 px-2 text-right tabular-nums">
+              <input type="number" step="0.1" data-field="price" data-id="${c.id}" value="${c.price ?? ''}" placeholder="-" class="inline-edit w-16 text-right px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] tabular-nums" />
+            </td>
+            <td class="py-2 px-2 text-right tabular-nums">
+              <input type="number" step="0.1" data-field="doujia" data-id="${c.id}" value="${c.doujia ?? ''}" placeholder="-" class="inline-edit w-14 text-right px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] tabular-nums" />
+            </td>
+            <td class="py-2 px-2 text-right tabular-nums font-medium">${fmtMoney(c.total_cost)}</td>
+            <td class="py-2 px-2 text-right tabular-nums font-medium">${m ? fmtNum(m.median_digg) : '-'}</td>
+            <td class="py-2 px-2 text-right tabular-nums">${m ? m.rate_10k.toFixed(0) + '%' : '-'}</td>
+            <td class="py-2 px-2 text-right tabular-nums">${m ? m.avg_share_rate.toFixed(1) + '%' : '-'}</td>
+            <td class="py-2 px-2 text-right tabular-nums">${m ? m.song_discuss_rate.toFixed(1) + '%' : '-'}</td>
+            <td class="py-2 px-2 text-right tabular-nums" style="${cpmStyle}">${m && m.cost_per_1k_likes != null ? '¥' + m.cost_per_1k_likes : '-'}</td>
+            <td class="py-2 px-2 text-right tabular-nums font-semibold">${m ? m.score.toFixed(1) : '-'}</td>
+            <td class="py-2 px-2">
+              <select data-field="status" data-id="${c.id}" class="inline-edit px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+                ${statuses.map(s => `<option value="${s}" ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2 px-2 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <button data-detail="${c.id}" class="detail-btn px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">详情</button>
+                <span class="text-[var(--muted-foreground)] max-w-[110px] truncate" title="${esc(c.note)}">${esc(c.note)}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.row-sel').forEach(el => {
+        el.onchange = () => {
+          const id = el.dataset.sel;
+          if (el.checked) {
+            if (!state.selected.includes(id)) state.selected.push(id);
+          } else {
+            state.selected = state.selected.filter(x => x !== id);
+          }
+          saveState();
+          renderKPIs();
+          renderCart();
+        };
+      });
+
+      document.querySelectorAll('.inline-edit').forEach(el => {
+        el.onchange = () => {
+          const c = state.creators.find(x => x.id === el.dataset.id);
+          if (!c) return;
+          const field = el.dataset.field;
+          if (field === 'price' || field === 'doujia') {
+            c[field] = el.value === '' ? null : Number(el.value);
+            recalc(c);
+          } else {
+            c[field] = el.value;
+          }
+          saveState();
+          renderKPIs();
+          renderTable();
+          renderCart();
+        };
+      });
+
+      document.querySelectorAll('.detail-btn').forEach(btn => {
+        btn.onclick = () => openDetail(btn.dataset.detail);
+      });
+    }
+
+    function renderInsights() {
+      const hits = [];
+      state.creators.forEach(c => {
+        if (c.metrics?.top_recent) {
+          c.metrics.top_recent.forEach(h => hits.push(h));
+        }
+      });
+      hits.sort((a, b) => (b.digg || 0) - (a.digg || 0));
+      document.getElementById('recentHitsBody').innerHTML = hits.slice(0, 20).map(h => `
+        <tr class="hover:bg-[var(--secondary)]">
+          <td class="py-2 px-3 whitespace-nowrap tabular-nums text-[var(--muted-foreground)]">${esc(h.date)}</td>
+          <td class="py-2 px-2 whitespace-nowrap font-medium">${esc(h.nick)}（${esc(h.douyin_id)}）</td>
+          <td class="py-2 px-2 text-right tabular-nums font-semibold">${fmtNum(h.digg)}</td>
+          <td class="py-2 px-2 text-right tabular-nums">${h.sr}%</td>
+          <td class="py-2 px-2">${esc(h.desc)}</td>
+          <td class="py-2 px-3 whitespace-nowrap"><a href="${esc(h.url)}" target="_blank" rel="noopener" class="text-[var(--link)] hover:underline">查看视频</a></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCart() {
+      const sel = state.creators.filter(c => state.selected.includes(c.id));
+      const budget = sel.reduce((a, c) => a + (c.total_cost || 0), 0);
+      const totalMed = sel.reduce((a, c) => a + (c.metrics?.median_digg || 0), 0);
+      document.getElementById('cartSummary').textContent = sel.length
+        ? `已选 ${sel.length} 位 · 总预算 ${fmtMoney(budget)}（含抖加）· 已体检账号中位赞合计 ${fmtNum(totalMed)}`
+        : '尚未勾选任何达人，去「媒介总表」勾选即可加入投放单';
+      document.getElementById('cartList').innerHTML = sel.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex items-start justify-between gap-2 text-xs">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${tierBadge(c.metrics)}
+              <span class="font-medium truncate">${esc(c.display_name)}</span>
+              <span class="px-1.5 py-0 rounded bg-[var(--secondary)] border border-[var(--border)]">${esc(c.track)}</span>
+            </div>
+            <div class="text-[var(--muted-foreground)] tabular-nums">报价 ${fmtMoney(c.price)} + 抖加 ${fmtMoney(c.doujia)} = <span class="text-[var(--foreground)] font-medium">${fmtMoney(c.total_cost)}</span>${c.metrics ? ` · 中位赞 ${fmtNum(c.metrics.median_digg)}` : ''}</div>
+          </div>
+          <button data-remove="${c.id}" class="rm-cart px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer shrink-0">移除</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('.rm-cart').forEach(btn => {
+        btn.onclick = () => {
+          state.selected = state.selected.filter(x => x !== btn.dataset.remove);
+          saveState();
+          render();
+        };
+      });
+    }
+
+    function openDetail(id) {
+      const c = state.creators.find(x => x.id === id);
+      if (!c) return;
+      const m = c.metrics;
+      document.getElementById('detailHeader').innerHTML = `
+        <div class="flex items-center gap-2 flex-wrap">
+          ${tierBadge(m)}
+          <h3 class="text-base font-semibold">${esc(c.display_name)}</h3>
+          <span class="px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs">${esc(c.track)}</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]">
+          ${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener" class="text-[var(--link)] hover:underline">打开抖音主页 ↗</a>` : '无链接'}
+          ${c.owner_group ? ` · 关联号主：${esc(c.owner_group)}` : ''}
+        </div>
+      `;
+
+      const bars = m ? [
+        { k: '中位赞', v: fmtNum(m.median_digg), pct: Math.min(100, m.median_digg / 150000 * 100) },
+        { k: '万赞率', v: `${m.rate_10k}%`, pct: m.rate_10k },
+        { k: '均转率', v: `${m.avg_share_rate}%`, pct: Math.min(100, m.avg_share_rate / 15 * 100) },
+        { k: '评论区歌评度', v: `${m.song_discuss_rate}%`, pct: Math.min(100, m.song_discuss_rate / 25 * 100) },
+        { k: '稳定性(中位/均赞)', v: m.avg_digg ? `${(m.median_digg / m.avg_digg * 100).toFixed(0)}%` : '-', pct: m.avg_digg ? Math.min(100, m.median_digg / m.avg_digg * 100) : 0 },
+      ] : [];
+
+      document.getElementById('detailBody').innerHTML = `
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">报价 / 抖加</div>
+            <div class="font-semibold tabular-nums mt-0.5">${fmtMoney(c.price)} + ${fmtMoney(c.doujia)}</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">总成本</div>
+            <div class="font-semibold tabular-nums mt-0.5">${fmtMoney(c.total_cost)}</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">单千赞成本</div>
+            <div class="font-semibold tabular-nums mt-0.5">${m?.cost_per_1k_likes != null ? '¥' + m.cost_per_1k_likes : '-'}</div>
+          </div>
+        </div>
+        ${m ? `
+          <div class="space-y-2">
+            <div class="font-medium">6 维体检指标（近 ${m.posts_n} 条，最新 ${esc(m.latest_date)} · 综合 ${m.score} 分）</div>
+            ${bars.map(b => `
+              <div class="space-y-1">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${b.k}</span><span class="tabular-nums font-medium">${b.v}</span></div>
+                <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden"><div class="h-full rounded-full" style="width:${b.pct}%; background: var(--primary);"></div></div>
+              </div>
+            `).join('')}
+            ${m.sample_song_cmt ? `<div class="p-2.5 rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)]">评论区代表热评：<span class="text-[var(--foreground)]">「${esc(m.sample_song_cmt)}」</span></div>` : ''}
+          </div>
+          ${m.top_recent?.length ? `
+            <div class="space-y-1.5">
+              <div class="font-medium">近 2 周代表爆款</div>
+              ${m.top_recent.map(h => `
+                <a href="${esc(h.url)}" target="_blank" rel="noopener" class="block p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)]">
+                  <div class="flex justify-between tabular-nums">
+                    <span class="text-[var(--muted-foreground)]">${esc(h.date)}</span>
+                    <span class="font-semibold">${fmtNum(h.digg)} 赞 · 转率 ${h.sr}%</span>
+                  </div>
+                  <div class="mt-1">${esc(h.desc)}</div>
+                </a>
+              `).join('')}
+            </div>
+          ` : ''}
+        ` : `<div class="p-3 rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)]">该达人尚未跑体检数据，需要时在对话里说「把【${esc(c.track)}】赛道全部体检一下」即可自动补齐。</div>`}
+        <label class="block space-y-1">
+          <span class="text-[var(--muted-foreground)]">备注 / 对接人 / 档期说明</span>
+          <textarea id="detailNoteInput" rows="2" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">${esc(c.note)}</textarea>
+        </label>
+        <div class="flex justify-end">
+          <button id="btnSaveNote" class="px-3.5 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">保存备注</button>
+        </div>
+      `;
+      document.getElementById('btnSaveNote').onclick = () => {
+        c.note = document.getElementById('detailNoteInput').value.trim();
+        saveState();
+        render();
+        document.getElementById('detailModal').classList.add('hidden');
+      };
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function downloadFile(filename, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function exportCSV(items, filename) {
+      const headers = ['层级', '赛道', '账号名称（抖音号）', '抖音号', '主页链接', '报价', '抖加', '总成本', '粉丝数', '中位赞', '万赞率%', '均转率%', '歌评度%', '单千赞成本', '综合分', '档期状态', '备注'];
+      const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')];
+      items.forEach(c => {
+        const m = c.metrics;
+        lines.push([
+          m?.tier || '待测', c.track, c.display_name, c.douyin_id, c.link,
+          c.price ?? '', c.doujia ?? '', c.total_cost ?? '',
+          m?.fans ?? '', m?.median_digg ?? '', m?.rate_10k ?? '', m?.avg_share_rate ?? '',
+          m?.song_discuss_rate ?? '', m?.cost_per_1k_likes ?? '', m?.score ?? '',
+          c.status, c.note
+        ].map(escCsv).join(','));
+      });
+      downloadFile(filename, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
+    }
+
+    function renderViews() {
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        const active = btn.dataset.view === state.view;
+        btn.className = `view-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
+          active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--secondary)]'
+        }`;
+      });
+      document.getElementById('viewTable').classList.toggle('hidden', state.view !== 'table');
+      document.getElementById('viewInsights').classList.toggle('hidden', state.view !== 'insights');
+      document.getElementById('viewCart').classList.toggle('hidden', state.view !== 'cart');
+    }
+
+    function render() {
+      renderViews();
+      renderKPIs();
+      renderTrackTabs();
+      renderTable();
+      renderInsights();
+      renderCart();
+    }
+
+    // Bind controls
+    document.querySelectorAll('.view-tab').forEach(btn => {
+      btn.onclick = () => { state.view = btn.dataset.view; renderViews(); };
+    });
+    document.getElementById('searchInput').oninput = e => { state.search = e.target.value; renderTable(); };
+    document.getElementById('tierFilter').onchange = e => { state.tier = e.target.value; renderTable(); };
+    document.getElementById('statusFilter').onchange = e => { state.status = e.target.value; renderTable(); };
+    document.getElementById('sortSelect').onchange = e => { state.sort = e.target.value; renderTable(); };
+    document.getElementById('selectAllVisible').onchange = e => {
+      const ids = getFiltered().map(c => c.id);
+      if (e.target.checked) {
+        ids.forEach(id => { if (!state.selected.includes(id)) state.selected.push(id); });
+      } else {
+        state.selected = state.selected.filter(id => !ids.includes(id));
+      }
+      saveState();
+      render();
+    };
+
+    document.getElementById('btnExportCsv').onclick = () => {
+      const sel = state.creators.filter(c => state.selected.includes(c.id));
+      const target = sel.length ? sel : getFiltered();
+      exportCSV(target, `音乐媒介选号单_${new Date().toISOString().slice(0,10)}.csv`);
+    };
+    document.getElementById('btnExportCartCsv').onclick = () => {
+      const sel = state.creators.filter(c => state.selected.includes(c.id));
+      exportCSV(sel, `已选投放单_${new Date().toISOString().slice(0,10)}.csv`);
+    };
+    document.getElementById('btnExportAll').onclick = () => {
+      downloadFile(`音乐推广媒介库_备份_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state.creators, null, 2), 'application/json');
+    };
+    document.getElementById('btnClearCart').onclick = () => { state.selected = []; saveState(); render(); };
+    document.getElementById('btnReset').onclick = () => {
+      if (confirm('确定恢复为初始 Excel 数据并清空本地编辑记录吗？')) {
+        localStorage.removeItem(STORAGE_KEY);
+        loadState();
+        render();
+      }
+    };
+    document.getElementById('btnCloseDetail').onclick = () => document.getElementById('detailModal').classList.add('hidden');
+    document.getElementById('detailModal').onclick = e => { if (e.target.id === 'detailModal') e.target.classList.add('hidden'); };
+
+    document.getElementById('btnAdd').onclick = () => document.getElementById('addModal').classList.remove('hidden');
+    document.getElementById('btnCloseAdd').onclick = () => document.getElementById('addModal').classList.add('hidden');
+    document.getElementById('addForm').onsubmit = e => {
+      e.preventDefault();
+      const nick = document.getElementById('newNick').value.trim();
+      const dyid = document.getElementById('newDouyinId').value.trim();
+      const rec = {
+        id: 'c_custom_' + Date.now(),
+        row: state.creators.length + 1,
+        track: document.getElementById('newTrack').value.trim(),
+        nick,
+        douyin_id: dyid,
+        display_name: dyid ? `${nick}（${dyid}）` : nick,
+        link: document.getElementById('newLink').value.trim(),
+        sec_uid: '',
+        price: document.getElementById('newPrice').value === '' ? null : Number(document.getElementById('newPrice').value),
+        doujia: document.getElementById('newDoujia').value === '' ? null : Number(document.getElementById('newDoujia').value),
+        total_cost: null,
+        note: document.getElementById('newNote').value.trim(),
+        owner_group: '',
+        status: '待排期',
+        metrics: null,
+      };
+      recalc(rec);
+      state.creators.unshift(rec);
+      saveState();
+      document.getElementById('addForm').reset();
+      document.getElementById('addModal').classList.add('hidden');
+      render();
+    };
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
